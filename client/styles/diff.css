@@ -94,7 +94,7 @@ body {
   overflow: hidden;
   min-height: 0;
   background: #c8d0d8;
-  gap: 2px;
+  gap: 0;
 }
 
 /* ─── Diagram panes ───────────────────────────────────────────────────────── */
@@ -166,11 +166,36 @@ body {
 .drop-zone-hint { font-size: 11px; color: #999; pointer-events: none; }
 #file-input     { display: none; }
 
+/* ─── Drag handles (resizable panes) ──────────────────────────────────────── */
+
+.splitter {
+  flex: 0 0 6px;
+  background: #c8d0d8;
+  touch-action: none;
+}
+.splitter:hover,
+.splitter.active { background: #6f9fd8; }
+
+.splitter-col { cursor: col-resize; }
+.splitter-row { cursor: row-resize; flex: 0 0 5px; width: 100%; }
+
+#changes-body > .splitter-col { background: #dde1e4; flex-basis: 5px; }
+#changes-body > .splitter-col:hover,
+#changes-body > .splitter-col.active { background: #6f9fd8; }
+
+/* While dragging: no text selection, keep the resize cursor everywhere, and
+   no height animation or pointer events on the diagrams. */
+body.resizing { user-select: none; }
+body.resizing-col, body.resizing-col * { cursor: col-resize !important; }
+body.resizing-row, body.resizing-row * { cursor: row-resize !important; }
+body.resizing .bpmn-canvas { pointer-events: none; }
+body.resizing #changes-panel { transition: none; }
+
 /* ─── Changes drawer (bottom, collapsible) ────────────────────────────────── */
 
 #changes-panel {
   flex-shrink: 0;
-  height: 220px;
+  height: 320px;
   display: flex;
   flex-direction: column;
   background: #f8f9fa;
@@ -180,8 +205,10 @@ body {
 }
 
 #changes-panel.collapsed {
-  height: 32px;
+  height: 32px !important; /* wins over the height the drag handle sets inline */
 }
+
+#changes-panel.collapsed #split-drawer { display: none; }
 
 #changes-panel.collapsed #changes-body { display: none; }
 
@@ -225,15 +252,98 @@ body {
 
 #changes-body {
   flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-wrap: nowrap;
+  overflow: hidden;
+}
+
+/* Left column: navigation list of all changes */
+#changes-list {
+  flex: 0 0 40%;
+  min-width: 0;
   overflow-y: auto;
   overflow-x: hidden;
   padding: 8px 10px;
-  min-height: 0;
   display: flex;
   flex-wrap: wrap;
   align-content: flex-start;
   gap: 0 16px;
 }
+
+/* Right column: field-level details of the selected change */
+#details-panel {
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+  padding: 8px 12px;
+  background: #ffffff;
+}
+
+.dp-placeholder { font-size: 11px; color: #888; margin: 8px 0; }
+
+.dp-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.dp-title { font-size: 13px; font-weight: 600; color: #222; }
+.dp-type { font-size: 11px; color: #777; }
+.dp-id { font-size: 10px; color: #999; margin: 2px 0 6px; font-family: Consolas, monospace; }
+.dp-count { font-size: 11px; color: #555; margin-bottom: 4px; }
+
+.dp-kind {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 8px;
+}
+.dp-kind-added         { background: #dff3d6; color: #2d7a00; }
+.dp-kind-removed       { background: #fde8e8; color: #990000; }
+.dp-kind-changed,
+.dp-kind-layoutChanged { background: #dbe7fb; color: #004499; }
+
+.dp-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 11px; }
+.dp-table th {
+  text-align: left;
+  font-weight: 600;
+  color: #555;
+  background: #eef1f5;
+  padding: 3px 6px;
+  border: 1px solid #dde1e4;
+  position: sticky;
+  top: -8px;
+}
+.dp-table td {
+  vertical-align: top;
+  padding: 3px 6px;
+  border: 1px solid #e3e6e9;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.dp-table th:nth-child(1), .dp-table td:nth-child(1) { width: 24%; }
+.dp-table th:nth-child(2), .dp-table td:nth-child(2) { width: 38%; }
+.dp-table th:nth-child(3), .dp-table td:nth-child(3) { width: 38%; }
+.dp-field { color: #444; font-family: Consolas, monospace; font-size: 10.5px; }
+.dp-none { color: #aaa; }
+
+/* One block per element when an added / removed element contains children */
+.dp-node { margin: 8px 0 10px; }
+.dp-node-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 3px 6px;
+  background: #eef1f5;
+  border-left: 3px solid #9aabb3;
+  margin-bottom: 3px;
+}
+.dp-node-root { border-left-color: #1565c0; background: #e3edf9; }
+.dp-node-name { font-weight: 600; color: #222; }
+.dp-node-id { margin-left: auto; font-size: 10px; color: #999; font-family: Consolas, monospace; }
+
+.dp-row-added .dp-new   { background: #eaf7e4; }
+.dp-row-removed .dp-old { background: #fdeeee; }
+.dp-row-changed .dp-old { background: #fff6f6; }
+.dp-row-changed .dp-new { background: #f4fbf1; }
+.dp-del { background: #ffc9c9; color: #7a0000; text-decoration: line-through; }
+.dp-ins { background: #b7ebb0; color: #1a5200; }
 
 .cs { min-width: 200px; }
 

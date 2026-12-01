@@ -31,6 +31,12 @@ export const state = {
     /** @type {string|null} BPMN element ID of the selected item (for marker cleanup). */
     activeId: null,
 
+    /** @type {{ rootElement: *, elementsById: Object.<string, *> }|null} Parsed base diagram (for field-level details). */
+    baseModel: null,
+
+    /** @type {{ rootElement: *, elementsById: Object.<string, *> }|null} Parsed target diagram (for field-level details). */
+    targetModel: null,
+
     /** @type {DiffResult|null} Last computed diff result — kept in scope for export. */
     lastDiffResult: null,
 
@@ -55,5 +61,6 @@ export const dom = {
     changesTitle:       /** @type {HTMLElement}      */ (document.getElementById('changes-title')),
     changesSections:    /** @type {HTMLElement}      */ (document.getElementById('changes-sections')),
     changesPlaceholder: /** @type {HTMLElement}      */ (document.getElementById('changes-placeholder')),
+    detailsPanel:       /** @type {HTMLElement}      */ (document.getElementById('details-panel')),
     btnExport:          /** @type {HTMLButtonElement}*/ (document.getElementById('btn-export')),
 };

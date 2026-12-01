@@ -15,8 +15,11 @@ import { startSync } from './diff-sync.js';
 import { applyMarkers } from './diff-markers.js';
 import { fillChangesPanel, clearChangesPanel } from './diff-panel.js';
 import { exportDiff } from './diff-export.js';
+import { initSplitters } from './diff-splitters.js';
 
 const {ipcRenderer} = window.require('electron');
+
+initSplitters();
 
 // ─── Changes panel: collapse / expand ────────────────────────────────────────
 
@@ -117,6 +120,8 @@ async function handleTargetXML(xml) {
     showExport(false);
     clearChangesPanel();
     state.lastDiffResult = null;
+    state.baseModel = null;
+    state.targetModel = null;
 
     if (state.syncBinding) {
         state.syncBinding.unbind();
@@ -140,6 +145,8 @@ async function handleTargetXML(xml) {
         ]);
 
         state.lastDiffResult = diff(baseResult.rootElement, targetResult.rootElement);
+        state.baseModel = baseResult;
+        state.targetModel = targetResult;
 
         state.rightViewer = new NavigatedViewer({container: dom.rightCanvas});
         await state.rightViewer.importXML(xml);

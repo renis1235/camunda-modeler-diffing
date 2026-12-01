@@ -1,5 +1,6 @@
 import { state, dom } from './diff-state.js';
 import { navigateToElement, selectInDiagram, clearDiagramSelection } from './diff-markers.js';
+import { getFieldChanges, showDetails, clearDetails } from './diff-details-view.js';
 
 // ─── Impact classification ────────────────────────────────────────────────────
 // Each change is classified to help reviewers quickly understand what actually
@@ -148,7 +149,7 @@ export function fillChangesPanel(diffResult) {
             const impact = classifyChange(element && element.$type, section.key, attrs);
             if (IMPACT_ORDER[impact] > IMPACT_ORDER[topImpact]) topImpact = impact;
 
-            itemsEl.appendChild(buildItemEl(id, element, attrs, impact));
+            itemsEl.appendChild(buildItemEl(id, element, section, impact));
         });
 
         const sectionEl = document.createElement('div');
@@ -179,6 +180,7 @@ export function clearChangesPanel() {
     }
     clearDiagramSelection();
     state.activeId = null;
+    clearDetails();
     dom.changesSections.innerHTML = '';
     dom.changesSections.style.display = 'none';
     dom.changesPlaceholder.style.display = '';
@@ -193,11 +195,11 @@ export function clearChangesPanel() {
  *
  * @param {string}        id
  * @param {*}             element  bpmn-moddle element.
- * @param {Object|null}   attrs    Changed attributes map, or null.
+ * @param {{ key: string, label: string }} section  Diff section the entry belongs to.
  * @param {ImpactLevel}   impact
  * @returns {HTMLElement}
  */
-function buildItemEl(id, element, attrs, impact) {
+function buildItemEl(id, element, section, impact) {
     const impactLetter = impact === 'structural' ? 'S' : impact === 'semantic' ? 'M' : 'V';
     const impactTitle =
         impact === 'structural' ? 'Structural \u2014 affects process flow' :
@@ -215,17 +217,12 @@ function buildItemEl(id, element, attrs, impact) {
         `<span class="ci-impact ci-impact-${impact}" title="${impactTitle}">${impactLetter}</span>` +
         `</div>`;
 
-    // Append old → new values for each changed attribute.
-    if (attrs) {
-        Object.keys(attrs).forEach(function (prop) {
-            const ch = attrs[prop];
-            const oldV = ch.oldVal != null ? escapeHtml(String(ch.oldVal)) : '';
-            const newV = ch.newVal != null ? escapeHtml(String(ch.newVal)) : '';
-            html += `<div class="ci-attr">` +
-                `<span class="ci-prop">${escapeHtml(prop)}</span>: ` +
-                (oldV ? `<span class="ci-old">${oldV}</span> &rarr; ` : '') +
-                `<span class="ci-new">${newV}</span></div>`;
-        });
+    // Short summary only; the old/new values are shown in the details panel.
+    // (bpmn-js-differ's own attrs map is not used: it swaps old/new values and
+    // omits changes inside documentation and extension elements.)
+    const fieldCount = getFieldChanges(id, section.key).length;
+    if (fieldCount > 0) {
+        html += `<div class="ci-attr">${fieldCount} ${fieldCount === 1 ? 'field change' : 'field changes'}</div>`;
     }
 
     const ci = document.createElement('div');
@@ -242,6 +239,14 @@ function buildItemEl(id, element, attrs, impact) {
         state.activeId = id;
         navigateToElement(id);
         selectInDiagram(id);
+        showDetails({
+            id: id,
+            sectionKey: section.key,
+            sectionLabel: section.label,
+            name: element && element.name,
+            typeLabel: getTypeLabel(element),
+            impact: impact
+        });
     });
 
     return ci;

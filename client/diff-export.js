@@ -1,5 +1,6 @@
 import { state, dom } from './diff-state.js';
 import { getTypeLabel } from './diff-panel.js';
+import { getFieldChanges, getChangeTree } from './diff-details-view.js';
 
 const {ipcRenderer} = window.require('electron');
 
@@ -104,7 +105,7 @@ function injectSvgStyle(svg, css) {
  * JSON-safe structure for IPC transport.
  *
  * bpmn-js-differ uses two entry shapes:
- *   _changed entries:             { model: <element>, attrs: { prop: { oldVal, newVal } } }
+ *   _changed entries:             { model: <element>, attrs: { ... } }  (attrs is ignored, see withFields)
  *   _added / _removed / _layout:  the bpmn-moddle element directly
  *
  * @param {import('./diff-state.js').DiffResult|null} diffResult
@@ -125,25 +126,53 @@ export function serializeDiffResult(diffResult) {
         return {id: (el && el.id) || '', name: (el && el.name) || '', type: getTypeLabel(el)};
     }
 
-    const added = Object.keys(diffResult._added || {}).map(id => Object.assign({id}, pickElement(diffResult._added[id], false)));
-    const removed = Object.keys(diffResult._removed || {}).map(id => Object.assign({id}, pickElement(diffResult._removed[id], false)));
-    const repositioned = Object.keys(diffResult._layoutChanged || {}).map(id => Object.assign({id}, pickElement(diffResult._layoutChanged[id], false)));
-
-    const changed = Object.keys(diffResult._changed || {}).map(function (id) {
-        const entry = diffResult._changed[id];
-        const item = Object.assign({id}, pickElement(entry, true));
+    /**
+     * Field-level changes of an entry, in the shape the export handler expects.
+     * (bpmn-js-differ's own `attrs` is not used: its values are swapped and it
+     * misses changes inside documentation and extension elements.)
+     */
+    function withFields(item, sectionKey) {
         item.attrs = {};
-        if (entry.attrs) {
-            Object.keys(entry.attrs).forEach(function (prop) {
-                const ch = entry.attrs[prop];
-                item.attrs[prop] = {
-                    oldVal: ch.oldVal != null ? String(ch.oldVal) : '',
-                    newVal: ch.newVal != null ? String(ch.newVal) : ''
-                };
-            });
-        }
+        getFieldChanges(item.id, sectionKey).forEach(function (f) {
+            item.attrs[f.label] = {
+                oldVal: f.before != null ? String(f.before) : '',
+                newVal: f.after != null ? String(f.after) : ''
+            };
+        });
         return item;
-    });
+    }
+
+    /**
+     * Added / removed elements are followed by everything inside them (the diff
+     * library only reports the outermost element), indented with an arrow.
+     */
+    function withTree(ids, sectionKey, entries) {
+        const items = [];
+        ids.forEach(function (id) {
+            items.push(withFields(Object.assign({id}, pickElement(entries[id], false)), sectionKey));
+            getChangeTree(id, sectionKey).slice(1).forEach(function (node) {
+                const item = {
+                    id: node.id,
+                    name: '  '.repeat(Math.min(node.depth, 6)) + '↳ ' + (node.name || node.id),
+                    type: node.typeLabel,
+                    attrs: {}
+                };
+                node.rows.forEach(function (f) {
+                    item.attrs[f.label] = {
+                        oldVal: f.before != null ? String(f.before) : '',
+                        newVal: f.after != null ? String(f.after) : ''
+                    };
+                });
+                items.push(item);
+            });
+        });
+        return items;
+    }
+
+    const added = withTree(Object.keys(diffResult._added || {}), '_added', diffResult._added || {});
+    const removed = withTree(Object.keys(diffResult._removed || {}), '_removed', diffResult._removed || {});
+    const repositioned = Object.keys(diffResult._layoutChanged || {}).map(id => withFields(Object.assign({id}, pickElement(diffResult._layoutChanged[id], false)), '_layoutChanged'));
+    const changed = Object.keys(diffResult._changed || {}).map(id => withFields(Object.assign({id}, pickElement(diffResult._changed[id], true)), '_changed'));
 
     return {added, removed, changed, repositioned};
 }

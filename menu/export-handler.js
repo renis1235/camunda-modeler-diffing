@@ -152,14 +152,12 @@ function buildSection(label, color, items) {
             Object.keys(item.attrs).forEach(function (prop) {
                 const ch = item.attrs[prop];
                 attrRows +=
-                    `<tr class="attr-row">
-                        <td></td>
-                        <td colspan="2" class="attr-cell">
-                            <span class="attr-prop">${esc(prop)}</span>: ` +
-                    (ch.oldVal ? `<span class="attr-old">${esc(ch.oldVal)}</span> &rarr; ` : '') +
-                    `<span class="attr-new">${esc(ch.newVal)}</span>
-                        </td>
-                    </tr>`;
+                    '<tr class="attr-row"><td></td><td colspan="2" class="attr-cell">' +
+                    '<span class="attr-prop">' + esc(prop) + '</span>: ' +
+                    (ch.oldVal ? '<span class="attr-old">' + esc(ch.oldVal) + '</span>' : '') +
+                    (ch.oldVal && ch.newVal ? ' &rarr; ' : '') +
+                    (ch.newVal ? '<span class="attr-new">' + esc(ch.newVal) + '</span>' : '') +
+                    '</td></tr>';
             });
         }
         return '<tr>' +
@@ -205,7 +203,7 @@ const EXPORT_CSS =
     '.item-id { color: #888; font-style: italic; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }' +
     '.item-type { color: #666; white-space: nowrap; }' +
     '.attr-row td { padding-top: 0; padding-bottom: 2px; }' +
-    '.attr-cell { font-size: 10px; color: #666; }' +
+    '.attr-cell { font-size: 10px; color: #666; white-space: pre-wrap; word-break: break-word; }' +
     '.attr-prop { font-weight: 600; color: #444; }' +
     '.attr-old { color: #c62828; text-decoration: line-through; }' +
     '.attr-new { color: #2d6a00; }' +
